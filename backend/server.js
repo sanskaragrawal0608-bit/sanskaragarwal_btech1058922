@@ -5,6 +5,7 @@ require('dotenv').config();
 
 //IMPORT THE ROUTES 
 const authRoutes = require('./routes/authRoutes');
+const taskRoutes = require('./routes/taskRoutes');
 
 const app = express();
 
@@ -19,6 +20,7 @@ mongoose.connect(process.env.MONGO_URI)
 
   //USE THE ROUTES
   app.use('/api/auth', authRoutes);
+  app.use('/api/tasks', taskRoutes);
 
 // Basic Route for Testing
 app.get('/', (req, res) => {
