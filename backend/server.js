@@ -3,6 +3,9 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 require('dotenv').config();
 
+//IMPORT THE ROUTES 
+const authRoutes = require('./routes/authRoutes');
+
 const app = express();
 
 // Middleware
@@ -13,6 +16,9 @@ app.use(cors());
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log('✅ MongoDB Connected'))
   .catch((err) => console.error('❌ Database Connection Error:', err));
+
+  //USE THE ROUTES
+  app.use('/api/auth', authRoutes);
 
 // Basic Route for Testing
 app.get('/', (req, res) => {
