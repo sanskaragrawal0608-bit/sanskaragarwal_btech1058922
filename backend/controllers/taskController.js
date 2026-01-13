@@ -1,12 +1,19 @@
 const Task = require('../models/Task');
 
-// @desc    Get all tasks
-// @route   GET /api/tasks
+// @desc    Get tasks (Supports filtering by status)
+// @route   GET /api/tasks OR /api/tasks?status=pending
 // @access  Private
 const getTasks = async (req, res) => {
   try {
-    // Only fetch tasks belonging to the logged-in user [cite: 44]
-    const tasks = await Task.find({ user: req.user.id }); 
+    // Default filter: Only get tasks for the logged-in user
+    const queryObj = { user: req.user.id };
+
+    // If 'status' is provided in the URL (e.g., ?status=completed), add it to the filter
+    if (req.query.status) {
+      queryObj.status = req.query.status;
+    }
+
+    const tasks = await Task.find(queryObj);
     res.status(200).json(tasks);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -17,19 +24,17 @@ const getTasks = async (req, res) => {
 // @route   POST /api/tasks
 // @access  Private
 const createTask = async (req, res) => {
+  if (!req.body.title) {
+    return res.status(400).json({ message: 'Please add a title' });
+  }
+
   try {
-    const { title, description, status, due_date } = req.body;
-
-    if (!title) {
-      return res.status(400).json({ message: 'Please add a title' });
-    }
-
     const task = await Task.create({
-      user: req.user.id, // Link task to user
-      title,
-      description,
-      status, // 'pending', 'in-progress', or 'completed'
-      due_date
+      title: req.body.title,
+      description: req.body.description,
+      status: req.body.status || 'pending', // Default to pending if not sent
+      due_date: req.body.due_date,
+      user: req.user.id, // Associate task with the logged-in user
     });
 
     res.status(201).json(task);
@@ -38,7 +43,7 @@ const createTask = async (req, res) => {
   }
 };
 
-// @desc    Update task (Used for Drag & Drop status change)
+// @desc    Update a task (Status, Title, etc.)
 // @route   PUT /api/tasks/:id
 // @access  Private
 const updateTask = async (req, res) => {
@@ -49,12 +54,8 @@ const updateTask = async (req, res) => {
       return res.status(404).json({ message: 'Task not found' });
     }
 
-    // Check for user
-    if (!req.user) {
-      return res.status(401).json({ message: 'User not found' });
-    }
-
-    // Make sure the logged-in user matches the task user
+    // Check if the user owns this task
+    // (req.user.id is a string, task.user is an ObjectId, so we convert strictly)
     if (task.user.toString() !== req.user.id) {
       return res.status(401).json({ message: 'User not authorized' });
     }
@@ -62,7 +63,7 @@ const updateTask = async (req, res) => {
     const updatedTask = await Task.findByIdAndUpdate(
       req.params.id,
       req.body,
-      { new: true }
+      { new: true } // Return the updated document
     );
 
     res.status(200).json(updatedTask);
@@ -71,7 +72,7 @@ const updateTask = async (req, res) => {
   }
 };
 
-// @desc    Delete task
+// @desc    Delete a task
 // @route   DELETE /api/tasks/:id
 // @access  Private
 const deleteTask = async (req, res) => {
@@ -82,12 +83,7 @@ const deleteTask = async (req, res) => {
       return res.status(404).json({ message: 'Task not found' });
     }
 
-    // Check for user
-    if (!req.user) {
-      return res.status(401).json({ message: 'User not found' });
-    }
-
-    // Make sure the logged-in user matches the task user
+    // Check ownership
     if (task.user.toString() !== req.user.id) {
       return res.status(401).json({ message: 'User not authorized' });
     }
