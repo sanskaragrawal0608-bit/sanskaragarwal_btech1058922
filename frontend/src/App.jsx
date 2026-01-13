@@ -4,6 +4,7 @@ import { AuthContext } from "./context/AuthContext";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
+import Profile from "./pages/Profile";
 
 function App() {
   const { user, token } = useContext(AuthContext);
@@ -18,6 +19,10 @@ function App() {
         <Route 
           path="/" 
           element={token ? <Dashboard /> : <Navigate to="/login" />} 
+        />
+        <Route 
+          path="/profile" 
+          element={token ? <Profile /> : <Navigate to="/login" />} 
         />
       </Routes>
     </Router>

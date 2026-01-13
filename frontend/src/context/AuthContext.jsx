@@ -4,34 +4,61 @@ import axios from "axios";
 export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem("token"));
+  // 1. SAFELY Initialize User from Local Storage
+  const [user, setUser] = useState(() => {
+    try {
+      const savedUser = localStorage.getItem("user");
+      // Check if it exists and is not the string "undefined"
+      if (savedUser && savedUser !== "undefined") {
+        return JSON.parse(savedUser);
+      }
+      return null;
+    } catch (error) {
+      console.error("Error parsing user data:", error);
+      localStorage.removeItem("user"); // Clean up bad data
+      return null;
+    }
+  });
 
+  // 2. SAFELY Initialize Token
+  const [token, setToken] = useState(() => {
+    return localStorage.getItem("token") || null;
+  });
+
+  // 3. Sync Axios Headers whenever token changes
   useEffect(() => {
     if (token) {
       axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
-      localStorage.setItem("token", token);
     } else {
       delete axios.defaults.headers.common["Authorization"];
-      localStorage.removeItem("token");
     }
   }, [token]);
 
+  // Login Function
   const login = async (email, password) => {
     const { data } = await axios.post("http://localhost:5000/api/auth/login", { email, password });
-    setToken(data.token);
     setUser(data);
+    setToken(data.token);
+    localStorage.setItem("user", JSON.stringify(data));
+    localStorage.setItem("token", data.token);
   };
 
+  // Register Function
   const register = async (name, email, password) => {
     const { data } = await axios.post("http://localhost:5000/api/auth/register", { name, email, password });
-    setToken(data.token);
     setUser(data);
+    setToken(data.token);
+    localStorage.setItem("user", JSON.stringify(data));
+    localStorage.setItem("token", data.token);
   };
 
+  // Logout Function
   const logout = () => {
-    setToken(null);
     setUser(null);
+    setToken(null);
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
+    window.location.href = "/login"; // Force redirect
   };
 
   return (

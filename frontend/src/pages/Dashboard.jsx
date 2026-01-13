@@ -3,12 +3,14 @@ import { AuthContext } from "../context/AuthContext";
 import { DragDropContext, Droppable } from "@hello-pangea/dnd";
 import axios from "axios";
 import TaskCard from "../components/TaskCard";
+import { useNavigate } from "react-router-dom";
 
 const Dashboard = () => {
   const { logout, user } = useContext(AuthContext);
   const [tasks, setTasks] = useState([]);
   const [newTask, setNewTask] = useState({ title: "", description: "", status: "pending", due_date: "" });
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const navigate = useNavigate();
 
   const fetchTasks = async () => {
     try {
@@ -69,6 +71,14 @@ const Dashboard = () => {
             </div>
             <span className="text-sm font-medium text-gray-300 pr-2">{user?.name}</span>
           </div>
+
+          <button 
+            onClick={() => navigate("/profile")}
+            className="text-gray-400 hover:text-white text-sm font-medium transition-colors border border-gray-700 px-4 py-1.5 rounded-lg hover:bg-gray-800"
+          >
+            Profile
+          </button>
+          
           <button 
             onClick={logout} 
             className="text-gray-400 hover:text-white text-sm font-medium transition-colors border border-gray-700 px-4 py-1.5 rounded-lg hover:bg-gray-800"
